@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -12,6 +13,7 @@ use Illuminate\Support\Str;
 use Laravel\Scout\Searchable;
 use MatanYadaev\EloquentSpatial\Traits\HasSpatial;
 
+#[ObservedBy(\App\Observers\ActivityObserver::class)]
 class Activity extends Model
 {
     use HasFactory;
@@ -196,6 +198,24 @@ class Activity extends Model
     public function rsvps(): HasMany
     {
         return $this->hasMany(Rsvp::class);
+    }
+
+    /**
+     * Spec 021: one session per meeting of this activity.
+     */
+    public function sessions(): HasMany
+    {
+        return $this->hasMany(ActivitySession::class);
+    }
+
+    /**
+     * Spec 021: every check-in recorded for this activity, across
+     * all its sessions. The activity_id on check_ins is denormalized
+     * for host and city queries.
+     */
+    public function checkIns(): HasMany
+    {
+        return $this->hasMany(CheckIn::class);
     }
 
     public function invitations(): HasMany

@@ -20,3 +20,6 @@ Schedule::job(new SendEventReminders(30))->everyTenMinutes();
 
 // Generate recurring events weekly on Sundays at midnight
 Schedule::job(new GenerateRecurringEvents)->weekly()->sundays()->at('00:00');
+
+// Spec 021: extend the session materialization window nightly and complete past sessions
+Schedule::command('sessions:extend')->dailyAt('02:00');

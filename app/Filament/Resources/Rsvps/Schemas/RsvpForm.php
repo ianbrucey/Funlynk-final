@@ -51,8 +51,10 @@ class RsvpForm
                         'refunded' => 'Refunded',
                     ])
                     ->visible(fn ($get) => $get('is_paid')),
-                Toggle::make('attended')
-                    ->label('Checked In'),
+                // Spec 021: the attended toggle is gone. Attendance
+                // lives on the check_ins table now and the RSVP
+                // check-in columns are read-only, so there is nothing
+                // on this row left to flip.
             ]);
     }
 }

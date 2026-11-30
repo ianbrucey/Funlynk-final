@@ -16,6 +16,19 @@ class Rsvp extends Model
 
     protected static function booted(): void
     {
+        // Spec 021 cutover: the RSVP check-in columns are read-only.
+        // Attendance now lives on the check_ins table; writes go
+        // through CheckInService. Creating a row with those columns
+        // set (factories, the backfill) is still allowed, so only
+        // updates are guarded.
+        static::updating(function (Rsvp $rsvp) {
+            $legacy = ['checked_in_at', 'check_in_method', 'attended', 'checked_in_by'];
+
+            if ($rsvp->isDirty($legacy)) {
+                throw new \RuntimeException('RSVP check-in columns are read-only since Spec 021; write attendance through CheckInService.');
+            }
+        });
+
         static::updated(function (Rsvp $rsvp) {
             if ($rsvp->wasChanged('status') && $rsvp->getOriginal('status') === 'attending' && $rsvp->status !== 'attending') {
                 app(\App\Services\EventNeedService::class)->releaseForUser((string) $rsvp->activity_id, (string) $rsvp->user_id);
@@ -63,6 +76,17 @@ class Rsvp extends Model
     public function changeResponses(): HasMany
     {
         return $this->hasMany(RsvpChangeResponse::class);
+    }
+
+    /**
+     * Spec 021: the check-in records for this RSVP, one per session
+     * attended. This is the source of truth for attendance now; the
+     * legacy checked_in_at / attended columns on this row are
+     * read-only.
+     */
+    public function checkIns(): HasMany
+    {
+        return $this->hasMany(CheckIn::class);
     }
 
     /**

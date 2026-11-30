@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Jobs\NotifyFollowersOfNewEvent;
 use App\Models\Activity;
+use App\Models\ActivitySession;
 use App\Models\Group;
 use App\Models\RecurringSchedule;
 use App\Models\User;
@@ -59,6 +60,20 @@ class RecurringScheduleService
             return collect();
         }
 
+        // Spec 021 (Enoch ruling, Nov 29): a schedule with a series
+        // activity does not generate meeting Activities. Its
+        // occurrences are sessions on the series activity, created by
+        // the SessionMaterializer, so generating meetings here would
+        // show the same meeting twice in the feed. Schedules with no
+        // series activity keep the existing generation path.
+        $hasSeriesActivity = Activity::where('recurring_schedule_id', $schedule->id)
+            ->whereNull('recurrence_date')
+            ->exists();
+
+        if ($hasSeriesActivity) {
+            return collect();
+        }
+
         $startDate = $schedule->last_generated_until
             ? Carbon::parse($schedule->last_generated_until)->addDay()
             : now()->startOfDay();
@@ -102,8 +117,11 @@ class RecurringScheduleService
 
     /**
      * Calculate all occurrence dates for a schedule within a date range.
+     *
+     * Public since Spec 021: SessionMaterializer reuses this rule so
+     * the pattern has one home instead of a second copy.
      */
-    protected function calculateOccurrences(RecurringSchedule $schedule, Carbon $start, Carbon $end): array
+    public function calculateOccurrences(RecurringSchedule $schedule, Carbon $start, Carbon $end): array
     {
         $dates = [];
         $current = $start->copy();
@@ -175,9 +193,12 @@ class RecurringScheduleService
     /**
      * Schedule-driven fields for one occurrence on the given date.
      *
+     * Public since Spec 021: SessionMaterializer reuses the
+     * date-plus-schedule-time rule for session start and end times.
+     *
      * @return array<string, mixed>
      */
-    protected function occurrenceAttributes(RecurringSchedule $schedule, Carbon $date): array
+    public function occurrenceAttributes(RecurringSchedule $schedule, Carbon $date): array
     {
         // Combine date with schedule time
         $startTime = $date->copy()->setTimeFromTimeString(
@@ -227,12 +248,32 @@ class RecurringScheduleService
             $schedule->save();
 
             if ($patternChanged) {
-                // Drop future, untouched occurrences (no RSVPs) and regenerate from today.
-                $schedule->activities()
+                // Drop future, untouched meeting occurrences (no RSVPs) and regenerate from today.
+                // Spec 021: a series activity (no recurrence_date) is
+                // never deleted, and a meeting whose sessions already
+                // hold check-ins is cancelled, not deleted, so the
+                // attendance record stands.
+                $doomed = $schedule->activities()
                     ->where('start_time', '>', now())
+                    ->whereNotNull('recurrence_date')
                     ->doesntHave('rsvps')
-                    ->delete();
+                    ->get();
+
+                foreach ($doomed as $activity) {
+                    if ($activity->sessions()->whereHas('checkIns')->exists()) {
+                        $activity->update(['status' => 'cancelled']);
+                        $activity->sessions()
+                            ->where('status', ActivitySession::STATUS_SCHEDULED)
+                            ->update(['status' => ActivitySession::STATUS_CANCELLED]);
+                    } else {
+                        $activity->delete();
+                    }
+                }
+
                 $schedule->update(['last_generated_until' => null]);
+
+                // Regenerate the series activities' sessions for the new pattern.
+                app(SessionMaterializer::class)->regenerateForScheduleEdit($schedule->fresh());
             }
 
             if (! $patternChanged && $schedule->wasChanged(['title', 'description', 'location_name', 'location_coordinates', 'start_time', 'end_time', 'duration_minutes'])) {

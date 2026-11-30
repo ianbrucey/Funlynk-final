@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Rsvps\Tables;
 
+use App\Models\Rsvp;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -31,8 +32,9 @@ class RsvpsTable
                         'waitlist' => 'gray',
                     }),
                 IconColumn::make('attended')
+                    ->label('Checked In')
                     ->boolean()
-                    ->sortable(),
+                    ->getStateUsing(fn (Rsvp $record): bool => $record->checkIns()->exists()),
                 IconColumn::make('is_paid')
                     ->boolean()
                     ->sortable(),
@@ -54,7 +56,9 @@ class RsvpsTable
                         'declined' => 'Declined',
                         'waitlist' => 'Waitlist',
                     ]),
-                \Filament\Tables\Filters\TernaryFilter::make('attended'),
+                // Spec 021: no attended filter. The column above is
+                // computed from the check_ins table, and the legacy
+                // attended column no longer carries attendance.
                 \Filament\Tables\Filters\TernaryFilter::make('is_paid'),
             ])
             ->recordActions([

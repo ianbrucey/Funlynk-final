@@ -9,9 +9,14 @@ beforeEach(function () {
     $this->checkInService = app(CheckInService::class);
     $this->host = User::factory()->create();
     $this->attendee = User::factory()->create();
+    // In-window, so attendee-initiated check-ins are allowed: the
+    // observer materializes a session from these times whose
+    // check-in window contains now.
     $this->activity = Activity::factory()->create([
         'host_id' => $this->host->id,
         'status' => 'published',
+        'start_time' => now()->subHour(),
+        'end_time' => now()->addHour(),
     ]);
 });
 
@@ -117,17 +122,33 @@ describe('performCheckIn', function () {
 
         $result = $this->checkInService->performCheckIn($rsvp, 'qr_scan', $this->host);
 
-        expect($result->checked_in_at)->not->toBeNull();
-        expect($result->check_in_method)->toBe('qr_scan');
-        expect($result->attended)->toBeTrue();
-        expect($result->checked_in_by)->toBe($this->host->id);
+        expect($result->id)->toBe($rsvp->id);
+
+        // Spec 021: the record lives on the session, not the RSVP.
+        $session = $this->activity->sessions()->first();
+        $checkIn = $session->checkIns()->first();
+        expect($checkIn)->not->toBeNull();
+        expect($checkIn->rsvp_id)->toBe($rsvp->id);
+        expect($checkIn->method)->toBe('qr_scan');
+        expect($checkIn->checked_in_by)->toBe($this->host->id);
+        expect($checkIn->checked_in_at)->not->toBeNull();
+
+        // The RSVP check-in columns are read-only after cutover.
+        expect($result->checked_in_at)->toBeNull();
+        expect($result->check_in_method)->toBeNull();
+        expect($result->attended)->toBeFalse();
+        expect($result->checked_in_by)->toBeNull();
     });
 
     test('throws exception when already checked in', function () {
         $rsvp = Rsvp::factory()->create([
             'activity_id' => $this->activity->id,
-            'checked_in_at' => now(),
+            'user_id' => $this->attendee->id,
+            'status' => 'attending',
+            'checked_in_at' => null,
         ]);
+
+        $this->checkInService->performCheckIn($rsvp, 'qr_scan');
 
         expect(fn () => $this->checkInService->performCheckIn($rsvp, 'qr_scan'))
             ->toThrow(Exception::class, 'already checked in');
@@ -136,19 +157,15 @@ describe('performCheckIn', function () {
 
 describe('getActivityCheckInStats', function () {
     test('returns accurate statistics', function () {
-        // Create 5 RSVPs, 2 checked in
-        Rsvp::factory()->count(3)->create([
+        // Create 5 RSVPs, 2 checked in through the service.
+        $rsvps = Rsvp::factory()->count(5)->create([
             'activity_id' => $this->activity->id,
             'status' => 'attending',
-            'attended' => false,
-            'checked_in_at' => null,
         ]);
-        Rsvp::factory()->count(2)->create([
-            'activity_id' => $this->activity->id,
-            'status' => 'attending',
-            'attended' => true,
-            'checked_in_at' => now(),
-        ]);
+
+        foreach ($rsvps->take(2) as $rsvp) {
+            $this->checkInService->performCheckIn($rsvp, 'qr_scan', $this->host);
+        }
 
         $stats = $this->checkInService->getActivityCheckInStats($this->activity);
 

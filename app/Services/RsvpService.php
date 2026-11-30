@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Models\Activity;
+use App\Models\ActivitySession;
+use App\Models\CheckIn;
 use App\Models\Rsvp;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -72,12 +74,24 @@ class RsvpService
 
     /**
      * Mark a user as attended.
+     *
+     * Spec 021: attendance lives on the check_ins table now, and the
+     * RSVP check-in columns are read-only. Marking attendance writes
+     * a host_manual check-in record for the RSVP's current or next
+     * session (or the session given). The caller is expected to have
+     * checked the RsvpPolicy markAttended ability (host only).
      */
-    public function markAttended(Rsvp $rsvp): Rsvp
+    public function markAttended(Rsvp $rsvp, ?ActivitySession $session = null, ?User $checkedInBy = null): Rsvp
     {
-        $rsvp->update(['attended' => true]);
+        $checkInService = app(CheckInService::class);
+        $session = $session ?? $checkInService->ensureSessionFor($rsvp->activity);
 
-        return $rsvp;
+        $checkInService->checkInForSession($session, [
+            'user_id' => $rsvp->user_id,
+            'rsvp_id' => $rsvp->id,
+        ], 'host_manual', $checkedInBy);
+
+        return $rsvp->fresh();
     }
 
     /**
@@ -126,20 +140,27 @@ class RsvpService
 
     /**
      * Get attendance statistics for an activity.
+     *
+     * Spec 021: the attended count comes from the check_ins table,
+     * not the legacy attended column on the RSVP row (that column is
+     * read-only after cutover and stays false for new check-ins).
+     * The return shape is unchanged.
      */
     public function getAttendanceStats(Activity $activity): array
     {
         $rsvps = Rsvp::where('activity_id', $activity->id)->get();
+        $attended = CheckIn::where('activity_id', $activity->id)->count();
+        $attending = $rsvps->where('status', 'attending')->count();
 
         return [
             'total_rsvps' => $rsvps->count(),
-            'attending' => $rsvps->where('status', 'attending')->count(),
+            'attending' => $attending,
             'maybe' => $rsvps->where('status', 'maybe')->count(),
             'declined' => $rsvps->where('status', 'declined')->count(),
             'waitlist' => $rsvps->where('status', 'waitlist')->count(),
-            'attended' => $rsvps->where('attended', true)->count(),
-            'attendance_rate' => $rsvps->where('status', 'attending')->count() > 0
-                ? round(($rsvps->where('attended', true)->count() / $rsvps->where('status', 'attending')->count()) * 100, 2)
+            'attended' => $attended,
+            'attendance_rate' => $attending > 0
+                ? round(($attended / $attending) * 100, 2)
                 : 0,
         ];
     }
