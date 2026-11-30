@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FunLynk Spec 021: Check-in and attendance layer mockup</title>
+<style>
+  :root{
+    --bg:#07031a; --bg2:#120736; --card:rgba(255,255,255,.07); --card2:rgba(255,255,255,.11);
+    --line:rgba(255,255,255,.16); --text:#f5f3ff; --muted:#c9c3e8; --cyan:#38e1ff;
+    --pink:#ff4fd8; --purple:#8b5cff; --ok:#3dffb0; --warn:#ffd166; --bad:#ff6b81;
+    --radius:18px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--text);
+    background:radial-gradient(900px 500px at 15% -5%,rgba(139,92,255,.45),transparent 60%),
+               radial-gradient(800px 500px at 90% 0%,rgba(56,225,255,.28),transparent 55%),
+               linear-gradient(180deg,var(--bg2),var(--bg) 55%);min-height:100vh}
+  .stars{position:fixed;inset:0;pointer-events:none;opacity:.7;
+    background-image:radial-gradient(1.5px 1.5px at 12% 22%,#fff,transparent),radial-gradient(1px 1px at 32% 8%,#fff,transparent),
+    radial-gradient(1.5px 1.5px at 58% 30%,#fff,transparent),radial-gradient(1px 1px at 74% 14%,#fff,transparent),
+    radial-gradient(1.5px 1.5px at 88% 42%,#fff,transparent),radial-gradient(1px 1px at 22% 64%,#fff,transparent),
+    radial-gradient(1.5px 1.5px at 46% 78%,#fff,transparent),radial-gradient(1px 1px at 80% 84%,#fff,transparent)}
+  main{position:relative;max-width:1180px;margin:0 auto;padding:20px 16px 96px}
+  h1{font-size:26px;margin:8px 0 6px} h2{font-size:20px;margin:0 0 8px} h3{font-size:16px;margin:0 0 6px}
+  p{color:var(--muted);line-height:1.5;margin:6px 0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin:14px 0;backdrop-filter:blur(8px)}
+  .pill{display:inline-block;padding:4px 10px;border:1px solid var(--line);border-radius:999px;font-size:12px;color:var(--muted);margin:2px 4px 2px 0}
+  .pill.ok{color:var(--ok);border-color:var(--ok)} .pill.warn{color:var(--warn);border-color:var(--warn)}
+  button,.btn{min-height:44px;min-width:44px;padding:10px 16px;border-radius:12px;border:1px solid var(--line);
+    background:rgba(10,6,32,.75);color:var(--text);font-size:15px;cursor:pointer}
+  button:hover,.btn:hover{border-color:var(--cyan)}
+  button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+  .primary{background:linear-gradient(90deg,var(--pink),var(--purple));border:none;color:#fff;font-weight:650;width:100%}
+  .primary:hover{border:none;filter:brightness(1.08)}
+  .danger{border-color:var(--bad);color:var(--bad)}
+  input,select{min-height:44px;width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--line);
+    background:rgba(10,6,32,.8);color:var(--text);font-size:15px}
+  input:focus{box-shadow:0 0 0 3px rgba(56,225,255,.35);border-color:var(--cyan)}
+  label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+  .phone{width:390px;max-width:100%;margin:0 auto;border:1px solid var(--line);border-radius:28px;padding:14px;
+    background:rgba(7,3,26,.72)}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .between{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .grid{display:grid;gap:12px} .grid2{grid-template-columns:1fr 1fr}
+  .num{font-size:28px;font-weight:750}
+  .statebar{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+  .statebar button{font-size:12px;min-height:44px;padding:8px 10px}
+  .statebar button[aria-pressed="true"]{border-color:var(--cyan);color:var(--cyan)}
+  .surface{display:none} .surface.active{display:block}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+  .tabs button[aria-pressed="true"]{border-color:var(--pink);color:#fff;background:linear-gradient(90deg,rgba(255,79,216,.35),rgba(139,92,255,.35))}
+  .msg{border-radius:12px;padding:12px;margin:10px 0;border:1px solid var(--line);line-height:1.45}
+  .msg.ok{border-color:var(--ok)} .msg.bad{border-color:var(--bad)} .msg.warn{border-color:var(--warn)}
+  .skeleton{border-radius:12px;background:linear-gradient(90deg,rgba(255,255,255,.08),rgba(255,255,255,.18),rgba(255,255,255,.08));
+    background-size:200% 100%;animation:pulse 1.4s infinite;height:18px;margin:8px 0}
+  @keyframes pulse{0%{background-position:0 0}100%{background-position:-200% 0}}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-weight:600}
+  .bottomnav{position:fixed;left:0;right:0;bottom:0;background:rgba(7,3,26,.92);border-top:1px solid var(--line);
+    display:flex;justify-content:space-around;padding:8px 4px calc(8px + env(safe-area-inset-bottom))}
+  .bottomnav a{color:var(--muted);text-decoration:none;font-size:12px;min-height:44px;display:flex;align-items:center;padding:6px 10px}
+  .bottomnav a[aria-current="page"]{color:var(--cyan)}
+  dialog{background:#150a38;color:var(--text);border:1px solid var(--line);border-radius:18px;padding:20px;max-width:360px;width:calc(100% - 32px)}
+  dialog::backdrop{background:rgba(0,0,0,.6)}
+  .desktop{display:none}
+  @media (min-width:900px){
+    .phone{width:390px}
+    .desktop{display:block}
+    .deskgrid{display:grid;grid-template-columns:1.2fr .8fr;gap:16px}
+    .bottomnav{display:none}
+    main{padding-bottom:40px}
+  }
+</style>
+</head>
+<body>
+<div class="stars" aria-hidden="true"></div>
+<main>
+  <p class="pill">Spec 021</p><p class="pill">Mockup 05</p><p class="pill">Synthetic data only</p>
+  <h1>FunLynk check-in and attendance</h1>
+  <p>Mockup for the check-in and attendance layer. The 390px phone layout comes first, then the desktop enhancement. Every surface shows empty, loading, validation error, denied, conflict, and success states, plus a confirmation before a destructive action. Counts on partner and city surfaces show no attendee names and no exact locations.</p>
+  <p>Rules shown: check-in window opens 2 hours before a session starts and closes at session end. The poster QR names the activity, and the current session is resolved on the server. Series sign-ups are shown for the pilot, with no per-session capacity. Sessions with check-ins are cancelled, never deleted.</p>
+
+  <nav class="tabs" aria-label="Mockup surfaces">
+    <button type="button" data-surface="walkin" aria-pressed="true">Walk-in landing</button>
+    <button type="button" data-surface="self" aria-pressed="false">Self check-in</button>
+    <button type="button" data-surface="host" aria-pressed="false">Host session view</button>
+    <button type="button" data-surface="partner" aria-pressed="false">Partner dashboard</button>
+    <button type="button" data-surface="city" aria-pressed="false">City utilization</button>
+  </nav>
+
+  <!-- Surface 1: walk-in landing -->
+  <section class="surface active" id="walkin" aria-labelledby="walkin-h">
+    <div class="phone">
+      <h2 id="walkin-h">You are at Saturday Morning Yoga</h2>
+      <p>Session resolved from the poster: today, 9:00 to 10:00 AM. Check-in is open until 10:00 AM.</p>
+      <div class="statebar" data-states="walkin" role="group" aria-label="Walk-in states">
+        <button type="button" data-state="success" aria-pressed="true">Success</button>
+        <button type="button" data-state="empty" aria-pressed="false">Empty</button>
+        <button type="button" data-state="loading" aria-pressed="false">Loading</button>
+        <button type="button" data-state="error" aria-pressed="false">Validation error</button>
+        <button type="button" data-state="denied" aria-pressed="false">Denied</button>
+        <button type="button" data-state="conflict" aria-pressed="false">Conflict</button>
+      </div>
+      <div class="card" data-panel="walkin">
+        <h3>Signed-in path</h3>
+        <p>Welcome back, Alex Rivera (synthetic). One tap ties this check-in to your account.</p>
+        <button class="primary" type="button">Check me in</button>
+        <h3 style="margin-top:18px">Guest path</h3>
+        <p>No account needed. A guest check-in counts attendance only and collects no phone number.</p>
+        <button type="button" style="width:100%">Continue as guest</button>
+        <div class="msg ok" role="status">Checked in at 9:04 AM. Show this screen to the host if asked.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Surface 2: self check-in on the event page -->
+  <section class="surface" id="self" aria-labelledby="self-h">
+    <div class="phone">
+      <p class="pill ok">Check-in open</p><p class="pill">Free event</p>
+      <h2 id="self-h">Community Garden Workday</h2>
+      <p>Today, 8:00 to 11:00 AM. Host: Garden Crew (synthetic). No ticket and no RSVP are required to check in.</p>
+      <div class="statebar" data-states="self" role="group" aria-label="Self check-in states">
+        <button type="button" data-state="success" aria-pressed="true">Success</button>
+        <button type="button" data-state="empty" aria-pressed="false">Empty</button>
+        <button type="button" data-state="loading" aria-pressed="false">Loading</button>
+        <button type="button" data-state="error" aria-pressed="false">Validation error</button>
+        <button type="button" data-state="denied" aria-pressed="false">Denied</button>
+        <button type="button" data-state="conflict" aria-pressed="false">Conflict</button>
+      </div>
+      <div class="card" data-panel="self">
+        <div class="between"><span>Sign-ups for the series</span><strong>24</strong></div>
+        <div class="between"><span>Checked in today</span><strong>17</strong></div>
+        <button class="primary" type="button" style="margin-top:12px">I am here</button>
+        <div class="msg ok" role="status">You are checked in for this session. Thanks for showing up.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Surface 3: host attendee manager session view -->
+  <section class="surface" id="host" aria-labelledby="host-h">
+    <div class="phone">
+      <h2 id="host-h">Host attendee manager</h2>
+      <p>Host only. Only your events appear here.</p>
+      <label for="session-picker">Session</label>
+      <select id="session-picker">
+        <option>Today, 9:00 AM (current)</option>
+        <option>Next Saturday, 9:00 AM</option>
+        <option>Last Saturday, 9:00 AM (completed)</option>
+      </select>
+      <div class="grid grid2" style="margin-top:12px">
+        <div class="card" style="margin:0"><div class="num">31</div><p>Series sign-ups</p></div>
+        <div class="card" style="margin:0"><div class="num">22</div><p>Checked in</p></div>
+      </div>
+      <div class="statebar" data-states="host" role="group" aria-label="Host states">
+        <button type="button" data-state="success" aria-pressed="true">Success</button>
+        <button type="button" data-state="empty" aria-pressed="false">Empty</button>
+        <button type="button" data-state="loading" aria-pressed="false">Loading</button>
+        <button type="button" data-state="error" aria-pressed="false">Validation error</button>
+        <button type="button" data-state="denied" aria-pressed="false">Denied</button>
+        <button type="button" data-state="conflict" aria-pressed="false">Conflict</button>
+      </div>
+      <div class="card" data-panel="host">
+        <h3>Checked in this session</h3>
+        <table>
+          <thead><tr><th scope="col">Attendee</th><th scope="col">Method</th><th scope="col">Action</th></tr></thead>
+          <tbody>
+            <tr><td>Alex Rivera</td><td>Poster QR</td><td><button type="button" class="danger" data-confirm="Remove this check-in record? The count for this session will go down by one.">Remove</button></td></tr>
+            <tr><td>Jordan Lee</td><td>Self tap</td><td><button type="button" class="danger" data-confirm="Remove this check-in record? The count for this session will go down by one.">Remove</button></td></tr>
+            <tr><td>Guest</td><td>Guest poster QR</td><td><button type="button" class="danger" data-confirm="Remove this guest check-in? The count for this session will go down by one.">Remove</button></td></tr>
+            <tr><td>Sam Patel</td><td>Host manual</td><td><button type="button" class="danger" data-confirm="Remove this check-in record? The count for this session will go down by one.">Remove</button></td></tr>
+            <tr><td>Taylor Brooks</td><td>Paper entry</td><td><button type="button" class="danger" data-confirm="Remove this paper entry? The count for this session will go down by one.">Remove</button></td></tr>
+            <tr><td>Morgan Diaz</td><td>Code</td><td><button type="button" class="danger" data-confirm="Remove this check-in record? The count for this session will go down by one.">Remove</button></td></tr>
+          </tbody>
+        </table>
+        <h3 style="margin-top:16px">Paper sheet entry</h3>
+        <label for="paper-name">Name from the paper sheet</label>
+        <input id="paper-name" type="text" placeholder="Type a name, then add the entry">
+        <button type="button" style="width:100%;margin-top:10px">Add paper entry</button>
+        <div class="msg ok" role="status">Paper entry added. It counts the same as every other method.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Surface 4: partner aggregate dashboard -->
+  <section class="surface" id="partner" aria-labelledby="partner-h">
+    <div class="phone">
+      <h2 id="partner-h">Partner dashboard</h2>
+      <p>Counts only. Attendee names never appear on this surface.</p>
+      <div class="grid grid2">
+        <div class="card" style="margin:0"><div class="num">412</div><p>Check-ins, last 90 days</p></div>
+        <div class="card" style="margin:0"><div class="num">38%</div><p>Repeat rate</p></div>
+      </div>
+      <div class="statebar" data-states="partner" role="group" aria-label="Partner states">
+        <button type="button" data-state="success" aria-pressed="true">Success</button>
+        <button type="button" data-state="empty" aria-pressed="false">Empty</button>
+        <button type="button" data-state="loading" aria-pressed="false">Loading</button>
+        <button type="button" data-state="error" aria-pressed="false">Validation error</button>
+        <button type="button" data-state="denied" aria-pressed="false">Denied</button>
+        <button type="button" data-state="conflict" aria-pressed="false">Conflict</button>
+      </div>
+      <div class="card" data-panel="partner">
+        <h3>Per-session counts</h3>
+        <table>
+          <thead><tr><th scope="col">Program</th><th scope="col">Session</th><th scope="col">Sign-ups</th><th scope="col">Check-ins</th></tr></thead>
+          <tbody>
+            <tr><td>Morning Yoga</td><td>Sat 9:00 AM</td><td>31</td><td>22</td></tr>
+            <tr><td>Morning Yoga</td><td>Sat 9:00 AM, prior week</td><td>29</td><td>19</td></tr>
+            <tr><td>Garden Workday</td><td>Sun 8:00 AM</td><td>24</td><td>17</td></tr>
+            <tr><td>Youth Soccer</td><td>Wed 4:30 PM</td><td>40</td><td>33</td></tr>
+            <tr><td>Senior Walk Club</td><td>Tue 10:00 AM</td><td>18</td><td>15</td></tr>
+            <tr><td>Art in the Park</td><td>Fri 3:00 PM</td><td>26</td><td>20</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Surface 5: city utilization view -->
+  <section class="surface" id="city" aria-labelledby="city-h">
+    <div class="phone">
+      <h2 id="city-h">City utilization</h2>
+      <p>Admin only for the pilot. Utilization per park, per program, per session, with the free tier included. Counts only.</p>
+      <div class="statebar" data-states="city" role="group" aria-label="City states">
+        <button type="button" data-state="success" aria-pressed="true">Success</button>
+        <button type="button" data-state="empty" aria-pressed="false">Empty</button>
+        <button type="button" data-state="loading" aria-pressed="false">Loading</button>
+        <button type="button" data-state="error" aria-pressed="false">Validation error</button>
+        <button type="button" data-state="denied" aria-pressed="false">Denied</button>
+        <button type="button" data-state="conflict" aria-pressed="false">Conflict</button>
+      </div>
+      <div class="card" data-panel="city">
+        <table>
+          <thead><tr><th scope="col">Park (synthetic)</th><th scope="col">Program</th><th scope="col">Sessions</th><th scope="col">Check-ins</th></tr></thead>
+          <tbody>
+            <tr><td>Park A</td><td>Morning Yoga</td><td>12</td><td>231</td></tr>
+            <tr><td>Park B</td><td>Garden Workday</td><td>8</td><td>126</td></tr>
+            <tr><td>Park C</td><td>Youth Soccer</td><td>10</td><td>304</td></tr>
+            <tr><td>Park D</td><td>Senior Walk Club</td><td>12</td><td>168</td></tr>
+            <tr><td>Park E</td><td>Art in the Park</td><td>6</td><td>97</td></tr>
+          </tbody>
+        </table>
+        <p>Free programs are counted beside ticketed and RSVP programs. Nothing beyond the pilot is promised here.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="desktop card" aria-labelledby="desktop-h">
+    <h2 id="desktop-h">Desktop enhancement</h2>
+    <p>On wider screens the same surfaces use two columns: the session list and counts on the left, the selected surface detail on the right. Touch targets stay at least 44px, and every state above remains available.</p>
+    <div class="deskgrid">
+      <div class="card" style="margin:0"><h3>Sessions this week</h3>
+        <table><thead><tr><th scope="col">Session</th><th scope="col">Check-ins</th></tr></thead>
+        <tbody><tr><td>Morning Yoga, Sat 9:00 AM</td><td>22</td></tr><tr><td>Garden Workday, Sun 8:00 AM</td><td>17</td></tr><tr><td>Youth Soccer, Wed 4:30 PM</td><td>33</td></tr></tbody></table></div>
+      <div class="card" style="margin:0"><h3>Selected session</h3><p>Sign-ups versus check-ins, method mix, and paper entries waiting for review. Partner and city roles still see counts only.</p><div class="num">22 of 31</div><p>Checked in for the current session.</p></div>
+    </div>
+  </section>
+</main>
+
+<nav class="bottomnav" aria-label="Primary">
+  <a href="#walkin" aria-current="page">Check in</a><a href="#host">Host</a><a href="#partner">Partner</a><a href="#city">City</a>
+</nav>
+
+<dialog id="confirm-dialog" aria-labelledby="confirm-title">
+  <h3 id="confirm-title">Confirm this action</h3>
+  <p id="confirm-text">This action cannot be undone.</p>
+  <div class="row" style="margin-top:14px">
+    <button type="button" id="confirm-yes" class="danger">Yes, remove it</button>
+    <button type="button" id="confirm-no">Keep it</button>
+  </div>
+</dialog>
+
+<script>
+  var stateCopy = {
+    empty: '<h3>Nothing here yet</h3><p>No check-ins have been recorded for this session. When the first person checks in, the count and list will appear here.</p>',
+    loading: '<h3>Loading</h3><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><p>Getting the latest session counts.</p>',
+    error: '<h3>Check the entry</h3><div class="msg bad" role="alert">That code does not match this session. Check the code and try again.</div><label>Check-in code<input type="text" value="ABC12" aria-invalid="true"></label><button type="button" style="width:100%;margin-top:10px">Try again</button>',
+    denied: '<h3>Not available for this account</h3><div class="msg warn" role="alert">This surface needs the host, partner, or admin role named on the page. Sign in with the right account, or ask the host for help.</div>',
+    conflict: '<h3>Already checked in</h3><div class="msg warn" role="alert">This person already has a check-in for this session, so a second record was refused. One record per person per session.</div>'
+  };
+  document.querySelectorAll('.tabs button').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      document.querySelectorAll('.tabs button').forEach(function(b){ b.setAttribute('aria-pressed','false'); });
+      btn.setAttribute('aria-pressed','true');
+      document.querySelectorAll('.surface').forEach(function(s){ s.classList.remove('active'); });
+      document.getElementById(btn.dataset.surface).classList.add('active');
+    });
+  });
+  document.querySelectorAll('[data-states]').forEach(function(bar){
+    var key = bar.dataset.states;
+    var panel = document.querySelector('[data-panel="' + key + '"]');
+    var original = panel.innerHTML;
+    bar.querySelectorAll('button').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        bar.querySelectorAll('button').forEach(function(b){ b.setAttribute('aria-pressed','false'); });
+        btn.setAttribute('aria-pressed','true');
+        panel.innerHTML = btn.dataset.state === 'success' ? original : stateCopy[btn.dataset.state];
+        wireConfirm(panel);
+      });
+    });
+  });
+  var dialog = document.getElementById('confirm-dialog');
+  function wireConfirm(scope){
+    scope.querySelectorAll('[data-confirm]').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        document.getElementById('confirm-text').textContent = btn.dataset.confirm;
+        dialog.showModal();
+      });
+    });
+  }
+  wireConfirm(document);
+  document.getElementById('confirm-no').addEventListener('click', function(){ dialog.close(); });
+  document.getElementById('confirm-yes').addEventListener('click', function(){ dialog.close(); });
+</script>
+</body>
+</html>
