@@ -11,11 +11,11 @@
 <style>
   :root{
     color-scheme: dark;
-    --space:#060503;
-    --space-2:#0d0b06;
-    --panel:#100d07;
-    --panel-2:#171307;
-    --line:rgba(242,181,68,.22);
+    --space:#030302;
+    --space-2:#070605;
+    --panel:#0a0906;
+    --panel-2:#100e09;
+    --line:rgba(242,181,68,.18);
     --ink:#fdf6e3;
     --ink-soft:#ddd3b8;
     --ink-dim:#a89c78;
@@ -53,16 +53,16 @@
   }
   .nebula{position:fixed;inset:0;z-index:0;pointer-events:none;
     background:
-      radial-gradient(900px 500px at 85% -5%, rgba(242,181,68,.13), transparent 60%),
-      radial-gradient(1000px 600px at -10% 30%, rgba(255,157,92,.08), transparent 60%),
-      radial-gradient(800px 500px at 110% 75%, rgba(242,181,68,.09), transparent 60%),
+      radial-gradient(900px 500px at 85% -5%, rgba(242,181,68,.055), transparent 60%),
+      radial-gradient(1000px 600px at -10% 30%, rgba(255,157,92,.035), transparent 60%),
+      radial-gradient(800px 500px at 110% 75%, rgba(242,181,68,.04), transparent 60%),
       radial-gradient(700px 700px at 20% 105%, rgba(56,214,232,.06), transparent 60%);
   }
   main{position:relative;z-index:1;max-width:1120px;margin:0 auto;padding:0 20px 90px}
 
   /* ---------- hero ---------- */
   .hero{text-align:center;padding:64px 10px 30px}
-  .hero .logo{width:min(380px,80vw);height:auto;filter:drop-shadow(0 12px 44px rgba(242,181,68,.30))}
+  .hero .logo{width:min(380px,80vw);height:auto;filter:drop-shadow(0 12px 44px rgba(242,181,68,.16))}
   .hero h1{font-size:clamp(2.4rem,6.5vw,4.2rem);font-weight:800;letter-spacing:.01em;line-height:1.05;margin-top:10px}
   .hero h1 .spark-word{background:linear-gradient(92deg,var(--gold-soft),var(--gold) 45%,var(--cyan-soft));-webkit-background-clip:text;background-clip:text;color:transparent}
   .hero .tagline{font-family:"Lora",serif;font-style:italic;font-size:clamp(1.05rem,2.6vw,1.35rem);color:var(--ink-soft);max-width:640px;margin:16px auto 0}
@@ -85,7 +85,7 @@
   .strip a{
     display:flex;flex-direction:column;align-items:center;gap:2px;
     min-width:86px;padding:12px 10px 10px;border-radius:14px;text-decoration:none;
-    background:rgba(16,13,7,.75);border:1px solid var(--line);color:var(--ink);
+    background:rgba(10,9,6,.75);border:1px solid var(--line);color:var(--ink);
     transition:border-color .2s, transform .2s;
   }
   .strip a:hover{border-color:var(--gold);transform:translateY(-2px)}
@@ -136,7 +136,7 @@
     margin-top:84px;text-align:center;padding:56px 24px;
     border-radius:var(--radius);border:1px solid var(--line);
     background:
-      radial-gradient(600px 260px at 50% 0%, rgba(242,181,68,.12), transparent 65%),
+      radial-gradient(600px 260px at 50% 0%, rgba(242,181,68,.05), transparent 65%),
       linear-gradient(170deg,var(--panel-2),var(--panel));
   }
   .band .big{font-size:clamp(1.9rem,5.4vw,3.2rem);font-weight:800;line-height:1.2}
@@ -217,7 +217,7 @@
   .agenda{
     margin-top:16px;border:1px dashed rgba(242,181,68,.5);border-radius:var(--radius);
     padding:20px 24px;display:flex;gap:16px;align-items:flex-start;
-    background:rgba(242,181,68,.05);
+    background:rgba(242,181,68,.03);
   }
   .agenda .glyph{flex:none;width:30px;height:30px;color:var(--gold)}
   .agenda h3{font-size:1.08rem;font-weight:700}
@@ -247,7 +247,7 @@
   .rule-card p strong{color:var(--ink);font-weight:500}
   .signal{
     margin-top:16px;border:1px solid rgba(255,157,92,.45);border-radius:var(--radius);
-    background:linear-gradient(165deg,rgba(255,157,92,.08),rgba(16,13,7,.5));
+    background:linear-gradient(165deg,rgba(255,157,92,.04),rgba(10,9,6,.5));
     padding:24px 26px;
   }
   .signal h3{font-size:1.25rem;font-weight:700}
