@@ -157,6 +157,9 @@
 
                         <!-- Buttons - Centered on Mobile, Right-aligned on Desktop -->
                         <div class="flex items-center gap-3">
+                            <a href="{{ route('spark') }}" class="px-5 py-2.5 md:px-6 md:py-3 bg-slate-800/50 border border-yellow-400/40 rounded-xl hover:border-yellow-400 transition text-yellow-300 hover:text-yellow-200 text-sm md:text-base font-semibold">
+                                Spark
+                            </a>
                             @auth
                                 <a href="{{ route('feed.nearby') }}" class="px-5 py-2.5 md:px-6 md:py-3 bg-gradient-to-r from-pink-500 to-purple-500 rounded-xl font-semibold text-sm md:text-base hover:scale-105 transition-all">
                                     Home
