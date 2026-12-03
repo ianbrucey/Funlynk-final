@@ -350,8 +350,8 @@
         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="6"/><path d="M15.5 13 17 22l-5-3-5 3 1.5-9"/></svg>
         <div class="letter">P</div>
         <h3>Pride</h3>
-        <p class="def">A good steward takes pride in their work and aims above and beyond the standard. Pride here means <strong>pride in workmanship</strong>: the refusal to ship sloppy work, the insistence that what carries your name is done right. When you take pride in what you do, you become a person people recognize as valuable, and people pay attention to, gravitate towards, and take care of those they believe are valuable.</p>
-        <p class="program"><span class="plabel">In the program</span>Kids put real work in front of real audiences, a performance, a build, a dish, a game, and learn to refuse the sloppy version before anyone else ever sees it.</p>
+        <p class="def">Pride is refusing to be okay with mediocrity. It is not about performance or applause; it is about doing the best work you can, in everything you touch. <strong>Pride in workmanship</strong>, yes, but also pride in how you carry yourself, how you take care of your things, and how you present yourself to the world. Sloppy is not a style, and the bare minimum is not a standard. When you take pride in what you do, you become a person people recognize as valuable, and people pay attention to, gravitate towards, and take care of those they believe are valuable.</p>
+        <p class="program"><span class="plabel">In the program</span>Kids are held to a standard in the small things and the craft alike: bags in cubbies, stations left clean, scales practiced to a metronome, a dish cooked all the way through. The standard is not perfection, and it is never harsh. It is your best. If your best is rough today, so be it; you tried your best, and that counts. What does not count is the bare minimum.</p>
       </article>
 
       <article class="card third rv" id="a">
