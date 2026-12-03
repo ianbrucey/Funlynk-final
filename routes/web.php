@@ -23,6 +23,9 @@ Route::view('/terms-of-service', 'legal.terms')->name('terms');
 Route::view('/privacy', 'legal.privacy')->name('privacy');
 Route::redirect('/terms', '/terms-of-service');
 
+// FunLynk Spark program page
+Route::view('/spark', 'spark')->name('spark');
+
 // Sample design views
 Route::view('/samples/gemini', 'samples.gemini-style')->name('samples.gemini');
 Route::view('/samples/claude', 'samples.claude-style')->name('samples.claude');
